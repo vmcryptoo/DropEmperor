@@ -1590,7 +1590,7 @@ footer {
 
 @media (max-width: 600px) {
   .de-banner {
-    aspect-ratio: 25 / 9;
+    aspect-ratio: 25 / 5;
     min-height: 0;
     height: auto;
     padding: 2px 9px;
