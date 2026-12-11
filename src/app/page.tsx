@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ArrowUpRight, Send, Crown, Layers } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
+export const dynamic = "force-dynamic";
+
 type Project = {
   id: string;
   name: string;
@@ -20,39 +22,6 @@ type SitePayment = {
   total_payment: number | null;
 };
 
-const demoProjects: Project[] = [
-  {
-    id: "demo-1",
-    name: "Giwa Network",
-    slug: "giwa-network",
-    description: "Project workspace",
-    logo_url: null,
-    status: "Farming",
-    section: "top",
-    rank_order: 1,
-  },
-  {
-    id: "demo-2",
-    name: "Monad",
-    slug: "monad",
-    description: "Project workspace",
-    logo_url: null,
-    status: "Research",
-    section: "top",
-    rank_order: 2,
-  },
-  {
-    id: "demo-3",
-    name: "MegaETH",
-    slug: "megaeth",
-    description: "Project workspace",
-    logo_url: null,
-    status: "Testing",
-    section: "top",
-    rank_order: 3,
-  },
-];
-
 function ProjectCard({
   project,
   rank,
@@ -61,7 +30,10 @@ function ProjectCard({
   rank: number;
 }) {
   return (
-    <Link href={`/projects/${project.slug}`} className="de-project-card">
+    <Link
+      href={`/projects/${project.slug}`}
+      className="de-project-card"
+    >
       <div className="de-rank">
         <Crown size={17} />
         <span>{String(rank).padStart(2, "0")}</span>
@@ -80,8 +52,14 @@ function ProjectCard({
         <p>{project.description || "Project workspace"}</p>
       </div>
 
-      <span className="de-status">{project.status || "Active"}</span>
-      <ArrowUpRight className="de-project-arrow" size={23} />
+      <span className="de-status">
+        {project.status || "Active"}
+      </span>
+
+      <ArrowUpRight
+        className="de-project-arrow"
+        size={23}
+      />
     </Link>
   );
 }
@@ -89,28 +67,36 @@ function ProjectCard({
 export default async function Home() {
   const supabase = getSupabase();
 
-  let projects = demoProjects;
+  let projects: Project[] = [];
   let payment: SitePayment | null = null;
 
   if (supabase) {
-    const { data: projectData, error: projectError } = await supabase
-      .from("projects")
-      .select(
-        "id,name,slug,description,logo_url,status,section,rank_order"
-      )
-      .order("rank_order", { ascending: true });
+    const { data: projectData, error: projectError } =
+      await supabase
+        .from("projects")
+        .select(
+          "id,name,slug,description,logo_url,status,section,rank_order"
+        )
+        .order("rank_order", { ascending: true });
 
-    if (!projectError && projectData) {
-      projects = projectData as Project[];
+    if (projectError) {
+      console.error("Project loading error:", projectError.message);
+    } else {
+      projects = (projectData || []) as Project[];
     }
 
-    const { data: paymentData, error: paymentError } = await supabase
-      .from("site_payment")
-      .select("last_payment_text,receipt_image_url,total_payment")
-      .eq("id", 1)
-      .maybeSingle();
+    const { data: paymentData, error: paymentError } =
+      await supabase
+        .from("site_payment")
+        .select(
+          "last_payment_text,receipt_image_url,total_payment"
+        )
+        .eq("id", 1)
+        .maybeSingle();
 
-    if (!paymentError && paymentData) {
+    if (paymentError) {
+      console.error("Payment loading error:", paymentError.message);
+    } else if (paymentData) {
       payment = paymentData as SitePayment;
     }
   }
@@ -132,10 +118,13 @@ export default async function Home() {
   const totalPayment =
     payment?.total_payment !== null &&
     payment?.total_payment !== undefined
-      ? `$${Number(payment.total_payment).toLocaleString("en-US", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}`
+      ? `$${Number(payment.total_payment).toLocaleString(
+          "en-US",
+          {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          }
+        )}`
       : "Not set";
 
   return (
@@ -147,7 +136,9 @@ export default async function Home() {
           <div className="de-banner-crown">♛</div>
           <div className="de-banner-laurel">❧</div>
           <h1>DropEmperor</h1>
-          <div className="de-banner-ribbon">PROJECTS</div>
+          <div className="de-banner-ribbon">
+            PROJECTS
+          </div>
         </section>
 
         {/* TOP PROJECTS */}
@@ -169,7 +160,9 @@ export default async function Home() {
           </div>
 
           {topProjects.length === 0 && (
-            <p className="de-empty">No top projects added yet.</p>
+            <p className="de-empty">
+              No top projects added yet.
+            </p>
           )}
         </section>
 
@@ -177,10 +170,12 @@ export default async function Home() {
         <section className="de-section de-less-section">
           <div className="de-section-title">
             <span className="de-title-line" />
+
             <h2>
               <Layers size={21} />
               Less Important
             </h2>
+
             <span className="de-title-line" />
           </div>
 
@@ -249,7 +244,9 @@ export default async function Home() {
             />
           </div>
 
-          <span className="de-founder-label">FOUNDER</span>
+          <span className="de-founder-label">
+            FOUNDER
+          </span>
 
           <h2>DropEmperor</h2>
 
@@ -264,12 +261,17 @@ export default async function Home() {
               rel="noopener noreferrer"
               className="de-x-button"
             >
-              <svg viewBox="0 0 24 24" width="22" height="22">
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+              >
                 <path
                   fill="currentColor"
                   d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.6 22H2.4l7.3-8.4L1.8 2h6.5l4.4 6.8L18.9 2Zm-1.1 18h1.7L7.3 3.9H5.5L17.8 20Z"
                 />
               </svg>
+
               Follow on X
             </a>
 
@@ -285,9 +287,12 @@ export default async function Home() {
           </div>
         </section>
 
+        {/* FOOTER */}
         <footer className="de-footer">
           <span>© DropEmperor Projects</span>
-          <Link href="/admin/login">Admin Login</Link>
+          <Link href="/admin/login">
+            Admin Login
+          </Link>
         </footer>
 
       </div>
