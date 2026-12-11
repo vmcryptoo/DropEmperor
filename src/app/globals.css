@@ -1662,3 +1662,32 @@ footer {
   margin: 7px 0;
   font-size: 13px;
 }
+
+/* RESTORE PROJECT BANNER TEXT */
+@media (max-width: 600px) {
+  .de-banner {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .de-banner h1,
+  .de-banner-ribbon {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative;
+    z-index: 2;
+    flex-shrink: 0;
+  }
+
+  .de-banner h1 {
+    color: #fff0b0;
+    font-size: 30px;
+  }
+
+  .de-banner-ribbon {
+    color: #211300;
+  }
+}
