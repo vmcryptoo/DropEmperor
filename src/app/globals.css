@@ -1527,43 +1527,86 @@ footer {
 }
 
 
-/* PROJECT BANNER: COMPACT 20:9 RATIO */
-
+/* COMPACT PROJECT BANNER */
 .de-banner {
-  aspect-ratio: 20 / 9;
+  aspect-ratio: 25 / 9;
   min-height: 0;
-  padding: 15px 16px;
-  margin: 20px 0 25px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
+  padding: 8px 12px;
+  margin: 14px 0 20px;
+  gap: 3px;
 }
 
 .de-banner-crown {
-  font-size: 38px;
-  line-height: 1;
-}
-
-.de-banner-laurel {
-  display: none;
+  font-size: 28px;
 }
 
 .de-banner h1 {
-  font-size: clamp(27px, 6vw, 48px);
-  line-height: 1.05;
+  font-size: clamp(23px, 5vw, 39px);
+  line-height: 1;
 }
 
 .de-banner-ribbon {
-  margin-top: 5px;
-  padding: 5px 28px;
-  font-size: clamp(17px, 3.5vw, 27px);
+  margin-top: 3px;
+  padding: 4px 22px;
+  font-size: clamp(15px, 3vw, 22px);
+}
+
+/* COMPACT PAYMENT SECTION */
+.de-payment {
+  margin: 20px 0;
+  padding: 12px 15px;
+}
+
+.de-payment-heading {
+  margin-top: -27px;
+  margin-bottom: 8px;
+  padding: 5px 13px;
+  font-size: 13px;
+}
+
+.de-payment-content {
+  gap: 10px;
+}
+
+.de-payment-image {
+  width: 75px;
+  min-width: 75px;
+  height: 58px;
+}
+
+.de-last-payment p {
+  font-size: 11px;
+}
+
+.de-payment-total {
+  gap: 5px;
+  padding-left: 10px;
+}
+
+.de-payment-total strong {
+  padding: 5px;
+  font-size: 21px;
 }
 
 @media (max-width: 600px) {
   .de-banner {
-    aspect-ratio: 20 / 9;
-    padding: 12px;
+    aspect-ratio: 25 / 9;
+    padding: 7px 9px;
+  }
+
+  .de-payment-content {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .de-payment-total {
+    padding: 0 0 0 8px;
+    border-top: 0;
+    border-left: 1px solid #c99a36;
+  }
+
+  .de-payment-image {
+    width: 60px;
+    min-width: 60px;
+    height: 55px;
   }
 }
