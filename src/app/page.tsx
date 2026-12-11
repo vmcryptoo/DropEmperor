@@ -1,6 +1,6 @@
 
 import Link from "next/link";
-import { ArrowUpRight, Send } from "lucide-react";
+import { ArrowUpRight, Send, Crown, Layers } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
 type Project = {
@@ -21,7 +21,7 @@ const demoProjects: Project[] = [
     slug: "giwa-network",
     description: "Project workspace",
     logo_url: null,
-    status: "Active",
+    status: "Farming",
     section: "top",
     rank_order: 1,
   },
@@ -42,98 +42,43 @@ const demoProjects: Project[] = [
     description: "Project workspace",
     logo_url: null,
     status: "Testing",
-    section: "less",
-    rank_order: 1,
+    section: "top",
+    rank_order: 3,
   },
 ];
 
-function ProjectCard({ project }: { project: Project }) {
+function ProjectCard({
+  project,
+  rank,
+}: {
+  project: Project;
+  rank: number;
+}) {
   return (
     <Link
       href={`/projects/${project.slug}`}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 15,
-        padding: 17,
-        borderRadius: 17,
-        background: "#fffdf8",
-        border: "1px solid #e6d9c1",
-        boxShadow: "0 4px 12px #71552b0d",
-        textDecoration: "none",
-        color: "#302719",
-        marginBottom: 13,
-      }}
+      className="de-project-card"
     >
-      <div
-        style={{
-          width: 58,
-          height: 58,
-          flexShrink: 0,
-          borderRadius: 14,
-          background: "#eee3cf",
-          border: "1px solid #dfc99f",
-          display: "grid",
-          placeItems: "center",
-          overflow: "hidden",
-          fontSize: 25,
-          fontWeight: 900,
-          color: "#98702f",
-        }}
-      >
+      <div className="de-rank">
+        <Crown size={17} />
+        <span>{String(rank).padStart(2, "0")}</span>
+      </div>
+
+      <div className="de-project-logo">
         {project.logo_url ? (
-          <img
-            src={project.logo_url}
-            alt={`${project.name} logo`}
-            loading="lazy"
-            style={{
-              width: "100%",
-              height: "100%",
-              objectFit: "contain",
-            }}
-          />
+          <img src={project.logo_url} alt={project.name} />
         ) : (
           project.name.slice(0, 1).toUpperCase()
         )}
       </div>
 
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <h3
-          style={{
-            margin: "0 0 5px",
-            fontSize: 17,
-            fontWeight: 850,
-          }}
-        >
-          {project.name}
-        </h3>
-        <p
-          style={{
-            margin: 0,
-            fontSize: 13,
-            color: "#81715a",
-            lineHeight: 1.5,
-          }}
-        >
-          {project.description || "Project workspace"}
-        </p>
-        <span
-          style={{
-            display: "inline-block",
-            marginTop: 8,
-            padding: "4px 9px",
-            borderRadius: 20,
-            background: "#f1e6d1",
-            color: "#89672f",
-            fontSize: 11,
-            fontWeight: 800,
-          }}
-        >
-          {project.status || "Active"}
-        </span>
+      <div className="de-project-info">
+        <h3>{project.name}</h3>
+        <p>{project.description || "Project workspace"}</p>
       </div>
 
-      <ArrowUpRight size={21} color="#a77a32" />
+      <span className="de-status">{project.status || "Active"}</span>
+      <ArrowUpRight className="de-project-arrow" size={23} />
     </Link>
   );
 }
@@ -170,407 +115,148 @@ export default async function Home() {
     );
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#F5F0E6",
-        color: "#302719",
-        padding: "0 16px",
-      }}
-    >
-      <div
-        style={{
-          maxWidth: 1000,
-          margin: "0 auto",
-        }}
-      >
-        {/* PROJECTS BANNER */}
-        <section
-          style={{
-            textAlign: "center",
-            padding: "38px 0 32px",
-          }}
-        >
-          <div
-            style={{
-              display: "inline-block",
-              padding: "17px 28px",
-              borderRadius: 19,
-              background:
-                "linear-gradient(145deg,#fffdf6,#ead9b9)",
-              border: "1px solid #d7bd8b",
-              boxShadow:
-                "0 6px 0 #c5a46b,0 12px 25px #80602b20",
-            }}
-          >
-            <h1
-              style={{
-                margin: 0,
-                fontSize: "clamp(32px,7vw,55px)",
-                lineHeight: 1.1,
-                fontWeight: 950,
-                letterSpacing: "-2px",
-                background:
-                  "linear-gradient(135deg,#5d3b12,#c29443,#79501c)",
-                backgroundClip: "text",
-                WebkitBackgroundClip: "text",
-                color: "transparent",
-              }}
-            >
-              DropEmperor
-              <br />
-              Projects
-            </h1>
-          </div>
+    <main className="de-home">
+      <div className="de-container">
 
-          <p
-            style={{
-              maxWidth: 530,
-              margin: "22px auto 0",
-              color: "#796b56",
-              fontSize: 14,
-              lineHeight: 1.8,
-            }}
-          >
-            Discover promising projects, explore opportunities
-            and stay connected with the DropEmperor ecosystem.
-          </p>
+        {/* PROJECTS BANNER */}
+        <section className="de-banner">
+          <div className="de-banner-crown">♛</div>
+          <div className="de-banner-laurel">❧</div>
+          <h1>DropEmperor</h1>
+          <div className="de-banner-ribbon">
+            PROJECTS
+          </div>
         </section>
 
         {/* TOP PROJECTS */}
-        <section style={{ marginTop: 20 }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 10,
-              marginBottom: 20,
-            }}
-          >
-            <div>
-              <span
-                style={{
-                  color: "#a77a32",
-                  fontSize: 10,
-                  fontWeight: 900,
-                  letterSpacing: 2,
-                }}
-              >
-                PRIORITY DIRECTORY
-              </span>
-              <h2 style={{ margin: "5px 0 0", fontSize: 25 }}>
-                Top Projects
-              </h2>
-            </div>
-            <span style={{ color: "#98702f", fontSize: 12 }}>
-              {topProjects.length} PROJECTS
-            </span>
+        <section className="de-section">
+          <div className="de-section-title">
+            <span className="de-title-line" />
+            <h2>Top Projects I'm Actively Working On</h2>
+            <span className="de-title-line" />
           </div>
 
-          {topProjects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
+          <div className="de-project-list">
+            {topProjects.map((project, index) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                rank={index + 1}
+              />
+            ))}
+          </div>
 
           {topProjects.length === 0 && (
-            <p style={{ color: "#81715a" }}>
+            <p className="de-empty">
               No top projects added yet.
             </p>
           )}
         </section>
 
         {/* LESS IMPORTANT */}
-        <section style={{ marginTop: 48 }}>
-          <div style={{ marginBottom: 20 }}>
-            <span
-              style={{
-                color: "#a77a32",
-                fontSize: 10,
-                fontWeight: 900,
-                letterSpacing: 2,
-              }}
-            >
-              MORE PROJECTS
-            </span>
-            <h2 style={{ margin: "5px 0 0", fontSize: 25 }}>
+        <section className="de-section de-less-section">
+          <div className="de-section-title">
+            <span className="de-title-line" />
+            <h2>
+              <Layers size={21} />
               Less Important
             </h2>
+            <span className="de-title-line" />
           </div>
 
-          {lessProjects.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
+          <div className="de-project-list">
+            {lessProjects.map((project, index) => (
+              <ProjectCard
+                key={project.id}
+                project={project}
+                rank={index + 1}
+              />
+            ))}
+          </div>
 
           {lessProjects.length === 0 && (
-            <p style={{ color: "#81715a" }}>
+            <p className="de-empty">
               No additional projects added yet.
             </p>
           )}
         </section>
 
         {/* PAYMENT INFORMATION */}
-        <section style={{ marginTop: 50 }}>
-          <div style={{ marginBottom: 20 }}>
-            <span
-              style={{
-                color: "#a77a32",
-                fontSize: 10,
-                fontWeight: 900,
-                letterSpacing: 2,
-              }}
-            >
-              PAYMENT RECORD
-            </span>
-            <h2 style={{ margin: "5px 0 0", fontSize: 25 }}>
-              Payment Information
-            </h2>
+        <section className="de-payment">
+          <div className="de-payment-heading">
+            <span>▣</span>
+            Last Payment by the Project
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "repeat(auto-fit,minmax(230px,1fr))",
-              gap: 15,
-            }}
-          >
-            <div
-              style={{
-                padding: 20,
-                borderRadius: 19,
-                background: "#fffdf8",
-                border: "1px solid #e3d4b8",
-              }}
-            >
-              <h3 style={{ margin: "0 0 14px", fontSize: 17 }}>
-                Last Payment
-              </h3>
-              <div
-                style={{
-                  height: 130,
-                  borderRadius: 13,
-                  background: "#f0e7d7",
-                  display: "grid",
-                  placeItems: "center",
-                  color: "#98702f",
-                  border: "1px dashed #cbb68f",
-                  textAlign: "center",
-                  padding: 12,
-                  fontSize: 13,
-                }}
-              >
-                Payment image and details will appear here.
+          <div className="de-payment-content">
+            <div className="de-last-payment">
+              <div className="de-payment-image">
+                Payment Receipt
               </div>
+              <p>
+                Payment details will appear here.
+              </p>
             </div>
 
-            <div
-              style={{
-                padding: 23,
-                borderRadius: 19,
-                background:
-                  "linear-gradient(145deg,#49351c,#241b10)",
-                color: "#fff5df",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "center",
-                minHeight: 190,
-              }}
-            >
-              <span
-                style={{
-                  color: "#e7c982",
-                  fontSize: 11,
-                  fontWeight: 900,
-                  letterSpacing: 2,
-                }}
-              >
-                TOTAL PAYMENT
-              </span>
-              <strong
-                style={{
-                  fontSize: 30,
-                  marginTop: 12,
-                  color: "#ffffff",
-                }}
-              >
-                Not set
-              </strong>
-              <span
-                style={{
-                  fontSize: 12,
-                  color: "#dfc99f",
-                  marginTop: 8,
-                }}
-              >
-                Cumulative payment amount
-              </span>
+            <div className="de-payment-total">
+              <span>Total Payment</span>
+              <strong>Not set</strong>
             </div>
           </div>
         </section>
 
         {/* FOUNDER SECTION */}
-        <section
-          style={{
-            maxWidth: 610,
-            margin: "55px auto 35px",
-            padding: 22,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 22,
-            flexWrap: "wrap",
-            border: "1px solid #dfc99f",
-            borderRadius: 23,
-            background:
-              "linear-gradient(145deg,#fffdf8,#eee3cf)",
-            boxShadow: "0 7px 0 #d5c19b,0 14px 30px #80602b15",
-          }}
-        >
-          <div
-            style={{
-              width: 125,
-              height: 125,
-              flexShrink: 0,
-              padding: 5,
-              borderRadius: "50%",
-              background:
-                "linear-gradient(145deg,#fff0b8,#d69b32,#805014)",
-              boxShadow: "0 5px 0 #8b6125",
-            }}
-          >
+        <section className="de-founder">
+          <div className="de-founder-avatar">
             <img
               src="/founder.png"
               alt="DropEmperor Founder"
-              loading="lazy"
-              style={{
-                width: "100%",
-                height: "100%",
-                display: "block",
-                objectFit: "cover",
-                borderRadius: "50%",
-                border: "3px solid #fff0c9",
-              }}
             />
           </div>
 
-          <div
-            style={{
-              flex: "1 1 210px",
-              textAlign: "center",
-            }}
-          >
-            <div
-              style={{
-                color: "#a77a32",
-                fontSize: 10,
-                fontWeight: 900,
-                letterSpacing: 3,
-                marginBottom: 7,
-              }}
-            >
-              FOUNDER
-            </div>
+          <span className="de-founder-label">
+            FOUNDER
+          </span>
 
-            <h2
-              style={{
-                margin: "0 0 10px",
-                fontSize: 25,
-                fontWeight: 950,
-                color: "#49351c",
-              }}
-            >
-              DropEmperor
-            </h2>
+          <h2>DropEmperor</h2>
 
-            <p
-              style={{
-                color: "#81715a",
-                fontSize: 12,
-                lineHeight: 1.7,
-                margin: "0 0 14px",
-              }}
-            >
-              Follow on X for more project updates and opportunities.
-            </p>
+          <p>
+            Follow me on X for more project updates and opportunities.
+          </p>
 
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "center",
-                gap: 12,
-              }}
+          <div className="de-founder-links">
+            <a
+              href="https://x.com/DropEmperor"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="de-x-button"
             >
-              <a
-                href="https://x.com/DropEmperor"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="DropEmperor on X"
-                style={{
-                  width: 42,
-                  height: 42,
-                  display: "grid",
-                  placeItems: "center",
-                  borderRadius: 13,
-                  color: "#fff",
-                  background: "#111",
-                  boxShadow: "0 4px 0 #000",
-                }}
-              >
-                <svg viewBox="0 0 24 24" width="20" height="20">
-                  <path
-                    fill="currentColor"
-                    d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.6 22H2.4l7.3-8.4L1.8 2h6.5l4.4 6.8L18.9 2Zm-1.1 18h1.7L7.3 3.9H5.5L17.8 20Z"
-                  />
-                </svg>
-              </a>
+              <svg viewBox="0 0 24 24" width="22" height="22">
+                <path
+                  fill="currentColor"
+                  d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.6 22H2.4l7.3-8.4L1.8 2h6.5l4.4 6.8L18.9 2Zm-1.1 18h1.7L7.3 3.9H5.5L17.8 20Z"
+                />
+              </svg>
+              Follow on X
+            </a>
 
-              <a
-                href="https://t.me/DropEmperor"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="DropEmperor on Telegram"
-                style={{
-                  width: 42,
-                  height: 42,
-                  display: "grid",
-                  placeItems: "center",
-                  borderRadius: 13,
-                  color: "#fff",
-                  background: "#1684bb",
-                  boxShadow: "0 4px 0 #11658e",
-                }}
-              >
-                <Send size={19} />
-              </a>
-            </div>
+            <a
+              href="https://t.me/DropEmperor"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="de-telegram-button"
+            >
+              <Send size={21} />
+              Join Telegram
+            </a>
           </div>
         </section>
 
-        <footer
-          style={{
-            marginTop: 35,
-            padding: "22px 0",
-            borderTop: "1px solid #dfd1b9",
-            display: "flex",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 10,
-            color: "#81715a",
-            fontSize: 12,
-          }}
-        >
+        <footer className="de-footer">
           <span>© DropEmperor Projects</span>
-          <Link
-            href="/admin/login"
-            style={{
-              color: "#98702f",
-              textDecoration: "none",
-              fontWeight: 700,
-            }}
-          >
-            Admin Login
-          </Link>
+          <Link href="/admin/login">Admin Login</Link>
         </footer>
+
       </div>
     </main>
   );
