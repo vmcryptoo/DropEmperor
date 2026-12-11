@@ -1610,3 +1610,52 @@ footer {
     height: 55px;
   }
 }
+
+/* PAYMENT MANAGEMENT FORM */
+.project-form label {
+  display: block;
+  margin: 16px 0 7px;
+  font-weight: 700;
+}
+
+.project-form textarea,
+.project-form input:not([type="file"]),
+.project-form select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #c8a75b;
+  border-radius: 9px;
+  background: #fffaf0;
+  color: #24180b;
+  font-size: 15px;
+}
+
+.project-form textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.project-form input[type="file"] {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.project-form .form-actions {
+  margin-top: 18px;
+}
+
+.project-form .form-actions button {
+  width: 100%;
+  padding: 13px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.project-form .form-help {
+  margin: 7px 0;
+  font-size: 13px;
+}
