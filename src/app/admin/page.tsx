@@ -25,6 +25,44 @@ const emptyProjectForm: ProjectForm = {
   rank_order: "1",
 };
 
+async function convertToWebP(file: File): Promise<Blob> {
+  const imageUrl = URL.createObjectURL(file);
+
+  try {
+    const image = new Image();
+    image.src = imageUrl;
+    await image.decode();
+
+    const maxSize = 512;
+    const scale = Math.min(
+      1,
+      maxSize / Math.max(image.width, image.height)
+    );
+
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Image processing failed.");
+
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob(
+        (blob) => {
+          if (blob) resolve(blob);
+          else reject(new Error("Could not convert image."));
+        },
+        "image/webp",
+        0.82
+      );
+    });
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+}
+
 export default function AdminDashboard() {
   const router = useRouter();
   const supabase = getSupabase();
@@ -32,6 +70,7 @@ export default function AdminDashboard() {
   const [projects, setProjects] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const [editing, setEditing] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -127,11 +166,61 @@ export default function AdminDashboard() {
     setShowForm(false);
   }
 
+  async function uploadProjectImage(file: File) {
+    if (!supabase) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Please select an image file.");
+      return;
+    }
+
+    setUploadingImage(true);
+
+    try {
+      const webpBlob = await convertToWebP(file);
+
+      if (webpBlob.size > 2 * 1024 * 1024) {
+        throw new Error("Image is larger than the 2 MB upload limit.");
+      }
+
+      const filePath = `${crypto.randomUUID()}.webp`;
+
+      const { error } = await supabase.storage
+        .from("project-images")
+        .upload(filePath, webpBlob, {
+          contentType: "image/webp",
+          upsert: false,
+        });
+
+      if (error) throw error;
+
+      const { data } = supabase.storage
+        .from("project-images")
+        .getPublicUrl(filePath);
+
+      setForm((prev) => ({
+        ...prev,
+        logo_url: data.publicUrl,
+      }));
+
+      alert("Project image uploaded successfully!");
+    } catch (error: any) {
+      alert("Image upload failed: " + error.message);
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
   async function saveProject() {
     if (!supabase) return;
 
     if (!form.name.trim() || !form.slug.trim()) {
       alert("Project name and slug are required.");
+      return;
+    }
+
+    if (uploadingImage) {
+      alert("Please wait for the image upload to finish.");
       return;
     }
 
@@ -496,7 +585,42 @@ export default function AdminDashboard() {
               rows={4}
             />
 
-            <label>Logo Image URL</label>
+            <label>Project Image</label>
+            <p className="form-help">
+              Choose an image from your phone. It will be converted to WebP.
+            </p>
+
+            <input
+              type="file"
+              accept="image/*"
+              disabled={uploadingImage}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) uploadProjectImage(file);
+                e.currentTarget.value = "";
+              }}
+            />
+
+            {uploadingImage && <p>Uploading and optimizing image...</p>}
+
+            {form.logo_url && (
+              <div style={{ margin: "12px 0" }}>
+                <img
+                  src={form.logo_url}
+                  alt="Project image preview"
+                  style={{
+                    width: 110,
+                    height: 110,
+                    objectFit: "contain",
+                    borderRadius: 12,
+                    border: "1px solid #c8a75b",
+                    padding: 5,
+                  }}
+                />
+              </div>
+            )}
+
+            <label>Or Logo Image URL</label>
             <input
               value={form.logo_url}
               onChange={(e) => updateForm("logo_url", e.target.value)}
@@ -541,8 +665,10 @@ export default function AdminDashboard() {
             </select>
 
             <div className="form-actions">
-              <button onClick={saveProject} disabled={saving}>
-                {saving
+              <button onClick={saveProject} disabled={saving || uploadingImage}>
+                {uploadingImage
+                  ? "Uploading Image..."
+                  : saving
                   ? "Saving..."
                   : editing
                   ? "Update Project"
