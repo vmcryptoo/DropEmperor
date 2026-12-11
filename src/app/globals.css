@@ -1592,7 +1592,7 @@ footer {
   .de-banner {
     aspect-ratio: 25 / 9;
     min-height: 0;
-    height: 90px;
+    height: auto;
     padding: 2px 9px;
     margin: 8px 0 12px;
   }
