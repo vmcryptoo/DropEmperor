@@ -1592,8 +1592,9 @@ footer {
   .de-banner {
     aspect-ratio: 25 / 9;
     min-height: 0;
-    padding: 4px 9px;
-    margin: 10px 0 15px;
+    height: 90px;
+    padding: 2px 9px;
+    margin: 8px 0 12px;
   }
 
   .de-payment-content {
