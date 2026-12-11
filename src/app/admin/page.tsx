@@ -5,6 +5,26 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 
+type ProjectForm = {
+  name: string;
+  slug: string;
+  description: string;
+  logo_url: string;
+  status: string;
+  section: string;
+  rank_order: string;
+};
+
+const emptyProjectForm: ProjectForm = {
+  name: "",
+  slug: "",
+  description: "",
+  logo_url: "",
+  status: "Active",
+  section: "top",
+  rank_order: "1",
+};
+
 export default function AdminDashboard() {
   const router = useRouter();
   const supabase = getSupabase();
@@ -35,13 +55,7 @@ export default function AdminDashboard() {
     category: "Guide",
   });
 
-  const [form, setForm] = useState({
-    name: "",
-    slug: "",
-    description: "",
-    logo_url: "",
-    status: "Active",
-  });
+  const [form, setForm] = useState<ProjectForm>(emptyProjectForm);
 
   useEffect(() => {
     async function init() {
@@ -63,18 +77,29 @@ export default function AdminDashboard() {
     init();
   }, []);
 
+  function sortProjects(items: any[]) {
+    return [...items].sort((a, b) => {
+      const sectionA = a.section === "less" ? 1 : 0;
+      const sectionB = b.section === "less" ? 1 : 0;
+
+      if (sectionA !== sectionB) return sectionA - sectionB;
+
+      return (Number(a.rank_order) || 999) -
+        (Number(b.rank_order) || 999);
+    });
+  }
+
   async function loadProjects() {
     if (!supabase) return;
 
     const { data, error } = await supabase
       .from("projects")
-      .select("*")
-      .order("created_at", { ascending: false });
+      .select("*");
 
     if (error) {
       alert(error.message);
     } else {
-      setProjects(data || []);
+      setProjects(sortProjects(data || []));
     }
 
     setLoading(false);
@@ -97,13 +122,7 @@ export default function AdminDashboard() {
   }
 
   function resetForm() {
-    setForm({
-      name: "",
-      slug: "",
-      description: "",
-      logo_url: "",
-      status: "Active",
-    });
+    setForm(emptyProjectForm);
     setEditing(null);
     setShowForm(false);
   }
@@ -116,14 +135,23 @@ export default function AdminDashboard() {
       return;
     }
 
+    const rank = Number(form.rank_order);
+
+    if (!Number.isInteger(rank) || rank < 1) {
+      alert("Rank must be a positive whole number.");
+      return;
+    }
+
     setSaving(true);
 
     const payload = {
       name: form.name.trim(),
       slug: form.slug.trim(),
-      description: form.description,
-      logo_url: form.logo_url,
+      description: form.description.trim(),
+      logo_url: form.logo_url.trim(),
       status: form.status,
+      section: form.section,
+      rank_order: rank,
     };
 
     const { error } = editing
@@ -154,6 +182,8 @@ export default function AdminDashboard() {
       description: project.description || "",
       logo_url: project.logo_url || "",
       status: project.status || "Active",
+      section: project.section || "top",
+      rank_order: String(project.rank_order || 1),
     });
 
     setEditing(project.id);
@@ -186,8 +216,6 @@ export default function AdminDashboard() {
     await loadProjects();
   }
 
-  // LOAD LINKS AND NOTES
-
   async function openManager(project: any) {
     if (selectedProject?.id === project.id) {
       setSelectedProject(null);
@@ -198,17 +226,8 @@ export default function AdminDashboard() {
     setResourceEditing(null);
     setNoteEditing(null);
 
-    setResourceForm({
-      title: "",
-      url: "",
-      description: "",
-    });
-
-    setNoteForm({
-      title: "",
-      content: "",
-      category: "Guide",
-    });
+    setResourceForm({ title: "", url: "", description: "" });
+    setNoteForm({ title: "", content: "", category: "Guide" });
 
     await loadResources(project.id);
     await loadNotes(project.id);
@@ -247,8 +266,6 @@ export default function AdminDashboard() {
 
     setNotes(data || []);
   }
-
-  // ADD OR UPDATE LINK
 
   async function saveResource() {
     if (!supabase || !selectedProject) return;
@@ -290,12 +307,7 @@ export default function AdminDashboard() {
       return;
     }
 
-    setResourceForm({
-      title: "",
-      url: "",
-      description: "",
-    });
-
+    setResourceForm({ title: "", url: "", description: "" });
     setResourceEditing(null);
     await loadResources(selectedProject.id);
   }
@@ -312,7 +324,6 @@ export default function AdminDashboard() {
 
   async function deleteResource(id: string) {
     if (!supabase || !selectedProject) return;
-
     if (!confirm("Delete this link?")) return;
 
     const { error } = await supabase
@@ -327,8 +338,6 @@ export default function AdminDashboard() {
 
     await loadResources(selectedProject.id);
   }
-
-  // ADD OR UPDATE NOTE
 
   async function saveNote() {
     if (!supabase || !selectedProject) return;
@@ -363,12 +372,7 @@ export default function AdminDashboard() {
       return;
     }
 
-    setNoteForm({
-      title: "",
-      content: "",
-      category: "Guide",
-    });
-
+    setNoteForm({ title: "", content: "", category: "Guide" });
     setNoteEditing(null);
     await loadNotes(selectedProject.id);
   }
@@ -385,7 +389,6 @@ export default function AdminDashboard() {
 
   async function deleteNote(id: string) {
     if (!supabase || !selectedProject) return;
-
     if (!confirm("Delete this note?")) return;
 
     const { error } = await supabase
@@ -415,9 +418,11 @@ export default function AdminDashboard() {
     return <main className="admin-loading">Supabase is not configured.</main>;
   }
 
+  const topProjects = projects.filter((p) => p.section !== "less");
+  const lessProjects = projects.filter((p) => p.section === "less");
+
   return (
     <main className="admin-dashboard">
-
       <header className="admin-header">
         <div>
           <h1>DropEmperor</h1>
@@ -429,8 +434,6 @@ export default function AdminDashboard() {
         </button>
       </header>
 
-      {/* PROJECT STATISTICS */}
-
       <section className="admin-stats">
         <div className="stat-card">
           <span>Total Projects</span>
@@ -438,28 +441,21 @@ export default function AdminDashboard() {
         </div>
 
         <div className="stat-card">
-          <span>Active Projects</span>
-          <strong>
-            {projects.filter((p) => p.status === "Active").length}
-          </strong>
+          <span>Top Projects</span>
+          <strong>{topProjects.length}</strong>
         </div>
 
         <div className="stat-card">
-          <span>Upcoming Projects</span>
-          <strong>
-            {projects.filter((p) => p.status === "Upcoming").length}
-          </strong>
+          <span>Less Important</span>
+          <strong>{lessProjects.length}</strong>
         </div>
       </section>
 
-      {/* PROJECT MANAGEMENT */}
-
       <section className="admin-projects">
-
         <div className="section-heading">
           <div>
             <h2>Manage Projects</h2>
-            <p>Add, edit and manage your projects.</p>
+            <p>Control project category, rank and status.</p>
           </div>
 
           <button
@@ -476,7 +472,6 @@ export default function AdminDashboard() {
 
         {showForm && (
           <div className="project-form">
-
             <h2>{editing ? "Edit Project" : "Add New Project"}</h2>
 
             <label>Project Name</label>
@@ -508,11 +503,38 @@ export default function AdminDashboard() {
               placeholder="Paste logo image URL"
             />
 
+            <label>Project Category</label>
+            <select
+              value={form.section}
+              onChange={(e) => updateForm("section", e.target.value)}
+            >
+              <option value="top">Top Projects</option>
+              <option value="less">Less Important</option>
+            </select>
+
+            <label>Project Rank</label>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              value={form.rank_order}
+              onChange={(e) => updateForm("rank_order", e.target.value)}
+              placeholder="1"
+            />
+
+            <p className="form-help">
+              Example: 1 = first, 2 = second, 3 = third.
+              Rank is sorted separately inside each category.
+            </p>
+
             <label>Status</label>
             <select
               value={form.status}
               onChange={(e) => updateForm("status", e.target.value)}
             >
+              <option value="Farming">Farming</option>
+              <option value="Research">Research</option>
+              <option value="Testing">Testing</option>
               <option value="Active">Active</option>
               <option value="Upcoming">Upcoming</option>
               <option value="Ended">Ended</option>
@@ -534,320 +556,235 @@ export default function AdminDashboard() {
           </div>
         )}
 
+        <h2>Top Projects</h2>
         <div className="project-list">
-
-          {projects.length === 0 ? (
-            <p className="empty-projects">
-              No projects added yet.
-            </p>
-          ) : (
-            projects.map((project) => (
-              <div key={project.id}>
-
-                <div className="admin-project-card">
-
-                  <div className="project-info">
-
-                    {project.logo_url && (
-                      <img src={project.logo_url} alt={project.name} />
-                    )}
-
-                    <div>
-                      <h3>{project.name}</h3>
-                      <span>{project.status}</span>
-                    </div>
-
-                  </div>
-
-                  <div className="project-actions">
-
-                    <button onClick={() => editProject(project)}>
-                      Edit
-                    </button>
-
-                    <button
-                      onClick={() => openManager(project)}
-                    >
-                      {selectedProject?.id === project.id
-                        ? "Close Manager"
-                        : "Manage Content"}
-                    </button>
-
-                    <button
-                      className="delete-btn"
-                      onClick={() => deleteProject(project.id)}
-                    >
-                      Delete
-                    </button>
-
-                  </div>
-                </div>
-
-                {/* CONTENT MANAGER */}
-
-                {selectedProject?.id === project.id && (
-                  <div className="admin-form">
-
-                    <h2>Manage: {project.name}</h2>
-
-                    {/* IMPORTANT LINKS */}
-
-                    <div className="content-section">
-
-                      <h3>Important Links</h3>
-
-                      <p>
-                        Add as many links as you need. They will appear
-                        in the order you add them.
-                      </p>
-
-                      {resources.map((resource, index) => (
-                        <div className="admin-row" key={resource.id}>
-
-                          <div>
-                            <strong>
-                              {String(index + 1).padStart(2, "0")}.{" "}
-                              {resource.title}
-                            </strong>
-
-                            <p>{resource.url}</p>
-
-                            {resource.description && (
-                              <small>{resource.description}</small>
-                            )}
-                          </div>
-
-                          <div className="admin-actions">
-
-                            <button
-                              onClick={() => editResource(resource)}
-                            >
-                              Edit
-                            </button>
-
-                            <button
-                              onClick={() => deleteResource(resource.id)}
-                            >
-                              Delete
-                            </button>
-
-                          </div>
-
-                        </div>
-                      ))}
-
-                      {resources.length === 0 && (
-                        <p className="empty-projects">
-                          No links added yet.
-                        </p>
-                      )}
-
-                      <h4>
-                        {resourceEditing ? "Edit Link" : "Add New Link"}
-                      </h4>
-
-                      <label>Link Name</label>
-                      <input
-                        value={resourceForm.title}
-                        onChange={(e) =>
-                          setResourceForm({
-                            ...resourceForm,
-                            title: e.target.value,
-                          })
-                        }
-                        placeholder="Example: Official X / Telegram / Website"
-                      />
-
-                      <label>Link URL</label>
-                      <input
-                        value={resourceForm.url}
-                        onChange={(e) =>
-                          setResourceForm({
-                            ...resourceForm,
-                            url: e.target.value,
-                          })
-                        }
-                        placeholder="https://..."
-                      />
-
-                      <label>Description (Optional)</label>
-                      <input
-                        value={resourceForm.description}
-                        onChange={(e) =>
-                          setResourceForm({
-                            ...resourceForm,
-                            description: e.target.value,
-                          })
-                        }
-                        placeholder="Short description"
-                      />
-
-                      <div className="form-actions">
-
-                        <button
-                          onClick={saveResource}
-                          disabled={saving}
-                        >
-                          {saving
-                            ? "Saving..."
-                            : resourceEditing
-                            ? "Update Link"
-                            : "+ Add Link"}
-                        </button>
-
-                        {resourceEditing && (
-                          <button
-                            className="cancel-btn"
-                            onClick={() => {
-                              setResourceEditing(null);
-                              setResourceForm({
-                                title: "",
-                                url: "",
-                                description: "",
-                              });
-                            }}
-                          >
-                            Cancel Edit
-                          </button>
-                        )}
-
-                      </div>
-
-                    </div>
-
-                    {/* NOTES AND GUIDES */}
-
-                    <div className="content-section">
-
-                      <h3>Notes, Guides & Updates</h3>
-
-                      {notes.map((note, index) => (
-                        <div className="admin-row" key={note.id}>
-
-                          <div>
-                            <strong>
-                              {String(index + 1).padStart(2, "0")}.{" "}
-                              {note.title}
-                            </strong>
-
-                            <p>{note.category}</p>
-                          </div>
-
-                          <div className="admin-actions">
-
-                            <button onClick={() => editNote(note)}>
-                              Edit
-                            </button>
-
-                            <button onClick={() => deleteNote(note.id)}>
-                              Delete
-                            </button>
-
-                          </div>
-
-                        </div>
-                      ))}
-
-                      {notes.length === 0 && (
-                        <p className="empty-projects">
-                          No notes or guides added yet.
-                        </p>
-                      )}
-
-                      <h4>
-                        {noteEditing ? "Edit Content" : "Add New Content"}
-                      </h4>
-
-                      <label>Title</label>
-                      <input
-                        value={noteForm.title}
-                        onChange={(e) =>
-                          setNoteForm({
-                            ...noteForm,
-                            title: e.target.value,
-                          })
-                        }
-                        placeholder="Enter title"
-                      />
-
-                      <label>Category</label>
-                      <select
-                        value={noteForm.category}
-                        onChange={(e) =>
-                          setNoteForm({
-                            ...noteForm,
-                            category: e.target.value,
-                          })
-                        }
-                      >
-                        <option value="Guide">Guide</option>
-                        <option value="Note">Note</option>
-                        <option value="Update">Update</option>
-                        <option value="Announcement">Announcement</option>
-                        <option value="Tutorial">Tutorial</option>
-                      </select>
-
-                      <label>Content</label>
-                      <textarea
-                        value={noteForm.content}
-                        onChange={(e) =>
-                          setNoteForm({
-                            ...noteForm,
-                            content: e.target.value,
-                          })
-                        }
-                        placeholder="Write your guide, note or update..."
-                        rows={7}
-                      />
-
-                      <div className="form-actions">
-
-                        <button
-                          onClick={saveNote}
-                          disabled={saving}
-                        >
-                          {saving
-                            ? "Saving..."
-                            : noteEditing
-                            ? "Update Content"
-                            : "+ Add Content"}
-                        </button>
-
-                        {noteEditing && (
-                          <button
-                            className="cancel-btn"
-                            onClick={() => {
-                              setNoteEditing(null);
-                              setNoteForm({
-                                title: "",
-                                content: "",
-                                category: "Guide",
-                              });
-                            }}
-                          >
-                            Cancel Edit
-                          </button>
-                        )}
-
-                      </div>
-
-                    </div>
-
-                  </div>
-                )}
-
-              </div>
-            ))
+          {topProjects.length === 0 && (
+            <p className="empty-projects">No top projects added yet.</p>
           )}
 
+          {topProjects.map((project) => (
+            <ProjectRow
+              key={project.id}
+              project={project}
+              selected={selectedProject?.id === project.id}
+              onEdit={() => editProject(project)}
+              onManage={() => openManager(project)}
+              onDelete={() => deleteProject(project.id)}
+            />
+          ))}
         </div>
 
+        <h2 style={{ marginTop: 35 }}>Less Important</h2>
+        <div className="project-list">
+          {lessProjects.length === 0 && (
+            <p className="empty-projects">
+              No less important projects added yet.
+            </p>
+          )}
+
+          {lessProjects.map((project) => (
+            <ProjectRow
+              key={project.id}
+              project={project}
+              selected={selectedProject?.id === project.id}
+              onEdit={() => editProject(project)}
+              onManage={() => openManager(project)}
+              onDelete={() => deleteProject(project.id)}
+            />
+          ))}
+        </div>
+
+        {selectedProject && (
+          <div className="admin-form">
+            <h2>Manage: {selectedProject.name}</h2>
+
+            <div className="content-section">
+              <h3>Important Links</h3>
+              <p>Add links in the order you want them displayed.</p>
+
+              {resources.map((resource, index) => (
+                <div className="admin-row" key={resource.id}>
+                  <div>
+                    <strong>
+                      {String(index + 1).padStart(2, "0")}. {resource.title}
+                    </strong>
+                    <p>{resource.url}</p>
+                    {resource.description && <small>{resource.description}</small>}
+                  </div>
+
+                  <div className="admin-actions">
+                    <button onClick={() => editResource(resource)}>Edit</button>
+                    <button onClick={() => deleteResource(resource.id)}>Delete</button>
+                  </div>
+                </div>
+              ))}
+
+              {resources.length === 0 && (
+                <p className="empty-projects">No links added yet.</p>
+              )}
+
+              <h4>{resourceEditing ? "Edit Link" : "Add New Link"}</h4>
+
+              <label>Link Name</label>
+              <input
+                value={resourceForm.title}
+                onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })}
+                placeholder="Official X / Telegram / Website"
+              />
+
+              <label>Link URL</label>
+              <input
+                value={resourceForm.url}
+                onChange={(e) => setResourceForm({ ...resourceForm, url: e.target.value })}
+                placeholder="https://..."
+              />
+
+              <label>Description (Optional)</label>
+              <input
+                value={resourceForm.description}
+                onChange={(e) => setResourceForm({ ...resourceForm, description: e.target.value })}
+                placeholder="Short description"
+              />
+
+              <div className="form-actions">
+                <button onClick={saveResource} disabled={saving}>
+                  {saving ? "Saving..." : resourceEditing ? "Update Link" : "+ Add Link"}
+                </button>
+
+                {resourceEditing && (
+                  <button
+                    className="cancel-btn"
+                    onClick={() => {
+                      setResourceEditing(null);
+                      setResourceForm({ title: "", url: "", description: "" });
+                    }}
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="content-section">
+              <h3>Notes, Guides & Updates</h3>
+
+              {notes.map((note, index) => (
+                <div className="admin-row" key={note.id}>
+                  <div>
+                    <strong>
+                      {String(index + 1).padStart(2, "0")}. {note.title}
+                    </strong>
+                    <p>{note.category}</p>
+                  </div>
+
+                  <div className="admin-actions">
+                    <button onClick={() => editNote(note)}>Edit</button>
+                    <button onClick={() => deleteNote(note.id)}>Delete</button>
+                  </div>
+                </div>
+              ))}
+
+              {notes.length === 0 && (
+                <p className="empty-projects">No notes or guides added yet.</p>
+              )}
+
+              <h4>{noteEditing ? "Edit Content" : "Add New Content"}</h4>
+
+              <label>Title</label>
+              <input
+                value={noteForm.title}
+                onChange={(e) => setNoteForm({ ...noteForm, title: e.target.value })}
+                placeholder="Enter title"
+              />
+
+              <label>Category</label>
+              <select
+                value={noteForm.category}
+                onChange={(e) => setNoteForm({ ...noteForm, category: e.target.value })}
+              >
+                <option value="Guide">Guide</option>
+                <option value="Note">Note</option>
+                <option value="Update">Update</option>
+                <option value="Announcement">Announcement</option>
+                <option value="Tutorial">Tutorial</option>
+              </select>
+
+              <label>Content</label>
+              <textarea
+                value={noteForm.content}
+                onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
+                placeholder="Write your guide, note or update..."
+                rows={7}
+              />
+
+              <div className="form-actions">
+                <button onClick={saveNote} disabled={saving}>
+                  {saving ? "Saving..." : noteEditing ? "Update Content" : "+ Add Content"}
+                </button>
+
+                {noteEditing && (
+                  <button
+                    className="cancel-btn"
+                    onClick={() => {
+                      setNoteEditing(null);
+                      setNoteForm({ title: "", content: "", category: "Guide" });
+                    }}
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       <footer className="admin-footer">
         DropEmperor Admin Panel © 2026
       </footer>
-
     </main>
+  );
+}
+
+function ProjectRow({
+  project,
+  selected,
+  onEdit,
+  onManage,
+  onDelete,
+}: {
+  project: any;
+  selected: boolean;
+  onEdit: () => void;
+  onManage: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div className="admin-project-card">
+      <div className="project-info">
+        {project.logo_url && (
+          <img src={project.logo_url} alt={project.name} />
+        )}
+
+        <div>
+          <h3>
+            #{project.rank_order || 999} · {project.name}
+          </h3>
+          <span>
+            {project.section === "less" ? "Less Important" : "Top Projects"}
+            {" · "}
+            {project.status || "Active"}
+          </span>
+        </div>
+      </div>
+
+      <div className="project-actions">
+        <button onClick={onEdit}>Edit</button>
+        <button onClick={onManage}>
+          {selected ? "Close Manager" : "Manage Content"}
+        </button>
+        <button className="delete-btn" onClick={onDelete}>Delete</button>
+      </div>
+    </div>
   );
 }
