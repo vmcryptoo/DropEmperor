@@ -14,6 +14,12 @@ type Project = {
   rank_order: number | null;
 };
 
+type SitePayment = {
+  last_payment_text: string | null;
+  receipt_image_url: string | null;
+  total_payment: number | null;
+};
+
 const demoProjects: Project[] = [
   {
     id: "demo-1",
@@ -55,10 +61,7 @@ function ProjectCard({
   rank: number;
 }) {
   return (
-    <Link
-      href={`/projects/${project.slug}`}
-      className="de-project-card"
-    >
+    <Link href={`/projects/${project.slug}`} className="de-project-card">
       <div className="de-rank">
         <Crown size={17} />
         <span>{String(rank).padStart(2, "0")}</span>
@@ -85,18 +88,30 @@ function ProjectCard({
 
 export default async function Home() {
   const supabase = getSupabase();
+
   let projects = demoProjects;
+  let payment: SitePayment | null = null;
 
   if (supabase) {
-    const { data, error } = await supabase
+    const { data: projectData, error: projectError } = await supabase
       .from("projects")
       .select(
         "id,name,slug,description,logo_url,status,section,rank_order"
       )
       .order("rank_order", { ascending: true });
 
-    if (!error && data) {
-      projects = data as Project[];
+    if (!projectError && projectData) {
+      projects = projectData as Project[];
+    }
+
+    const { data: paymentData, error: paymentError } = await supabase
+      .from("site_payment")
+      .select("last_payment_text,receipt_image_url,total_payment")
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (!paymentError && paymentData) {
+      payment = paymentData as SitePayment;
     }
   }
 
@@ -114,6 +129,15 @@ export default async function Home() {
         (a.rank_order ?? 999) - (b.rank_order ?? 999)
     );
 
+  const totalPayment =
+    payment?.total_payment !== null &&
+    payment?.total_payment !== undefined
+      ? `$${Number(payment.total_payment).toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}`
+      : "Not set";
+
   return (
     <main className="de-home">
       <div className="de-container">
@@ -123,9 +147,7 @@ export default async function Home() {
           <div className="de-banner-crown">♛</div>
           <div className="de-banner-laurel">❧</div>
           <h1>DropEmperor</h1>
-          <div className="de-banner-ribbon">
-            PROJECTS
-          </div>
+          <div className="de-banner-ribbon">PROJECTS</div>
         </section>
 
         {/* TOP PROJECTS */}
@@ -147,9 +169,7 @@ export default async function Home() {
           </div>
 
           {topProjects.length === 0 && (
-            <p className="de-empty">
-              No top projects added yet.
-            </p>
+            <p className="de-empty">No top projects added yet.</p>
           )}
         </section>
 
@@ -191,16 +211,31 @@ export default async function Home() {
           <div className="de-payment-content">
             <div className="de-last-payment">
               <div className="de-payment-image">
-                Payment Receipt
+                {payment?.receipt_image_url ? (
+                  <img
+                    src={payment.receipt_image_url}
+                    alt="Last payment receipt"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      borderRadius: "inherit",
+                    }}
+                  />
+                ) : (
+                  "Payment Receipt"
+                )}
               </div>
+
               <p>
-                Payment details will appear here.
+                {payment?.last_payment_text ||
+                  "Payment details will appear here."}
               </p>
             </div>
 
             <div className="de-payment-total">
               <span>Total Payment</span>
-              <strong>Not set</strong>
+              <strong>{totalPayment}</strong>
             </div>
           </div>
         </section>
@@ -214,9 +249,7 @@ export default async function Home() {
             />
           </div>
 
-          <span className="de-founder-label">
-            FOUNDER
-          </span>
+          <span className="de-founder-label">FOUNDER</span>
 
           <h2>DropEmperor</h2>
 
