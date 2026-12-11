@@ -25,7 +25,11 @@ const emptyProjectForm: ProjectForm = {
   rank_order: "1",
 };
 
-async function convertToWebP(file: File): Promise<Blob> {
+async function convertToWebP(
+  file: File,
+  maxSize = 512,
+  quality = 0.82
+): Promise<Blob> {
   const imageUrl = URL.createObjectURL(file);
 
   try {
@@ -33,7 +37,6 @@ async function convertToWebP(file: File): Promise<Blob> {
     image.src = imageUrl;
     await image.decode();
 
-    const maxSize = 512;
     const scale = Math.min(
       1,
       maxSize / Math.max(image.width, image.height)
@@ -55,7 +58,7 @@ async function convertToWebP(file: File): Promise<Blob> {
           else reject(new Error("Could not convert image."));
         },
         "image/webp",
-        0.82
+        quality
       );
     });
   } finally {
@@ -96,6 +99,13 @@ export default function AdminDashboard() {
 
   const [form, setForm] = useState<ProjectForm>(emptyProjectForm);
 
+  // PAYMENT MANAGEMENT
+  const [paymentText, setPaymentText] = useState("");
+  const [receiptUrl, setReceiptUrl] = useState("");
+  const [totalPayment, setTotalPayment] = useState("0");
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [receiptUploading, setReceiptUploading] = useState(false);
+
   useEffect(() => {
     async function init() {
       if (!supabase) {
@@ -103,14 +113,19 @@ export default function AdminDashboard() {
         return;
       }
 
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
 
       if (!user) {
         router.replace("/admin/login");
         return;
       }
 
-      await loadProjects();
+      await Promise.all([
+        loadProjects(),
+        loadPayment(),
+      ]);
     }
 
     init();
@@ -123,8 +138,10 @@ export default function AdminDashboard() {
 
       if (sectionA !== sectionB) return sectionA - sectionB;
 
-      return (Number(a.rank_order) || 999) -
-        (Number(b.rank_order) || 999);
+      return (
+        (Number(a.rank_order) || 999) -
+        (Number(b.rank_order) || 999)
+      );
     });
   }
 
@@ -142,6 +159,113 @@ export default function AdminDashboard() {
     }
 
     setLoading(false);
+  }
+
+  // LOAD PAYMENT
+  async function loadPayment() {
+    if (!supabase) return;
+
+    const { data, error } = await supabase
+      .from("site_payment")
+      .select("*")
+      .eq("id", 1)
+      .maybeSingle();
+
+    if (error) {
+      alert("Payment loading failed: " + error.message);
+      return;
+    }
+
+    if (data) {
+      setPaymentText(data.last_payment_text || "");
+      setReceiptUrl(data.receipt_image_url || "");
+      setTotalPayment(String(data.total_payment ?? 0));
+    }
+  }
+
+  // UPLOAD PAYMENT RECEIPT
+  async function uploadReceipt(file: File) {
+    if (!supabase) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Please select an image file.");
+      return;
+    }
+
+    setReceiptUploading(true);
+
+    try {
+      const webpBlob = await convertToWebP(file, 1400, 0.88);
+
+      if (webpBlob.size > 2 * 1024 * 1024) {
+        throw new Error("Receipt image is larger than 2 MB.");
+      }
+
+      const filePath = `receipts/${crypto.randomUUID()}.webp`;
+
+      const { error } = await supabase.storage
+        .from("project-images")
+        .upload(filePath, webpBlob, {
+          contentType: "image/webp",
+          upsert: false,
+        });
+
+      if (error) throw error;
+
+      const { data } = supabase.storage
+        .from("project-images")
+        .getPublicUrl(filePath);
+
+      setReceiptUrl(data.publicUrl);
+
+      alert("Payment receipt uploaded successfully!");
+    } catch (error: any) {
+      alert("Receipt upload failed: " + error.message);
+    } finally {
+      setReceiptUploading(false);
+    }
+  }
+
+  // SAVE PAYMENT
+  async function savePayment() {
+    if (!supabase) return;
+
+    if (receiptUploading) {
+      alert("Please wait for receipt upload to finish.");
+      return;
+    }
+
+    const amount = Number(totalPayment);
+
+    if (!Number.isFinite(amount) || amount < 0) {
+      alert("Please enter a valid USD amount.");
+      return;
+    }
+
+    setPaymentLoading(true);
+
+    const { error } = await supabase
+      .from("site_payment")
+      .upsert(
+        {
+          id: 1,
+          last_payment_text: paymentText.trim(),
+          receipt_image_url: receiptUrl.trim(),
+          total_payment: amount,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" }
+      );
+
+    setPaymentLoading(false);
+
+    if (error) {
+      alert("Payment save failed: " + error.message);
+      return;
+    }
+
+    alert("Payment information saved successfully!");
+    await loadPayment();
   }
 
   function updateForm(key: string, value: string) {
@@ -540,6 +664,96 @@ export default function AdminDashboard() {
         </div>
       </section>
 
+      {/* PAYMENT MANAGEMENT */}
+      <section className="admin-projects">
+        <div className="section-heading">
+          <div>
+            <h2>Payment Management</h2>
+            <p>Manage homepage payment information.</p>
+          </div>
+        </div>
+
+        <div className="project-form">
+          <h2>Last Payment</h2>
+
+          <label>Last Payment Description</label>
+          <textarea
+            value={paymentText}
+            onChange={(e) => setPaymentText(e.target.value)}
+            placeholder="Enter last payment details..."
+            rows={4}
+          />
+
+          <label>Payment Receipt Image</label>
+          <p className="form-help">
+            Upload a receipt image. It will be optimized before upload.
+          </p>
+
+          <input
+            type="file"
+            accept="image/*"
+            disabled={receiptUploading}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) uploadReceipt(file);
+              e.currentTarget.value = "";
+            }}
+          />
+
+          {receiptUploading && <p>Uploading receipt...</p>}
+
+          {receiptUrl && (
+            <div style={{ margin: "12px 0" }}>
+              <img
+                src={receiptUrl}
+                alt="Payment receipt preview"
+                style={{
+                  maxWidth: "100%",
+                  width: 220,
+                  maxHeight: 220,
+                  objectFit: "contain",
+                  borderRadius: 12,
+                  border: "1px solid #c8a75b",
+                  padding: 5,
+                }}
+              />
+
+              <button
+                type="button"
+                className="cancel-btn"
+                onClick={() => setReceiptUrl("")}
+                style={{ display: "block", marginTop: 8 }}
+              >
+                Remove Receipt Image
+              </button>
+            </div>
+          )}
+
+          <label>Total Payment (USD)</label>
+          <input
+            type="number"
+            min="0"
+            step="0.01"
+            value={totalPayment}
+            onChange={(e) => setTotalPayment(e.target.value)}
+            placeholder="0.00"
+          />
+
+          <div className="form-actions">
+            <button
+              onClick={savePayment}
+              disabled={paymentLoading || receiptUploading}
+            >
+              {receiptUploading
+                ? "Uploading Receipt..."
+                : paymentLoading
+                ? "Saving Payment..."
+                : "Save Payment"}
+            </button>
+          </div>
+        </div>
+      </section>
+
       <section className="admin-projects">
         <div className="section-heading">
           <div>
@@ -735,12 +949,16 @@ export default function AdminDashboard() {
                       {String(index + 1).padStart(2, "0")}. {resource.title}
                     </strong>
                     <p>{resource.url}</p>
-                    {resource.description && <small>{resource.description}</small>}
+                    {resource.description && (
+                      <small>{resource.description}</small>
+                    )}
                   </div>
 
                   <div className="admin-actions">
                     <button onClick={() => editResource(resource)}>Edit</button>
-                    <button onClick={() => deleteResource(resource.id)}>Delete</button>
+                    <button onClick={() => deleteResource(resource.id)}>
+                      Delete
+                    </button>
                   </div>
                 </div>
               ))}
@@ -754,27 +972,40 @@ export default function AdminDashboard() {
               <label>Link Name</label>
               <input
                 value={resourceForm.title}
-                onChange={(e) => setResourceForm({ ...resourceForm, title: e.target.value })}
+                onChange={(e) =>
+                  setResourceForm({ ...resourceForm, title: e.target.value })
+                }
                 placeholder="Official X / Telegram / Website"
               />
 
               <label>Link URL</label>
               <input
                 value={resourceForm.url}
-                onChange={(e) => setResourceForm({ ...resourceForm, url: e.target.value })}
+                onChange={(e) =>
+                  setResourceForm({ ...resourceForm, url: e.target.value })
+                }
                 placeholder="https://..."
               />
 
               <label>Description (Optional)</label>
               <input
                 value={resourceForm.description}
-                onChange={(e) => setResourceForm({ ...resourceForm, description: e.target.value })}
+                onChange={(e) =>
+                  setResourceForm({
+                    ...resourceForm,
+                    description: e.target.value,
+                  })
+                }
                 placeholder="Short description"
               />
 
               <div className="form-actions">
                 <button onClick={saveResource} disabled={saving}>
-                  {saving ? "Saving..." : resourceEditing ? "Update Link" : "+ Add Link"}
+                  {saving
+                    ? "Saving..."
+                    : resourceEditing
+                    ? "Update Link"
+                    : "+ Add Link"}
                 </button>
 
                 {resourceEditing && (
@@ -782,7 +1013,11 @@ export default function AdminDashboard() {
                     className="cancel-btn"
                     onClick={() => {
                       setResourceEditing(null);
-                      setResourceForm({ title: "", url: "", description: "" });
+                      setResourceForm({
+                        title: "",
+                        url: "",
+                        description: "",
+                      });
                     }}
                   >
                     Cancel Edit
@@ -811,7 +1046,9 @@ export default function AdminDashboard() {
               ))}
 
               {notes.length === 0 && (
-                <p className="empty-projects">No notes or guides added yet.</p>
+                <p className="empty-projects">
+                  No notes or guides added yet.
+                </p>
               )}
 
               <h4>{noteEditing ? "Edit Content" : "Add New Content"}</h4>
@@ -819,14 +1056,18 @@ export default function AdminDashboard() {
               <label>Title</label>
               <input
                 value={noteForm.title}
-                onChange={(e) => setNoteForm({ ...noteForm, title: e.target.value })}
+                onChange={(e) =>
+                  setNoteForm({ ...noteForm, title: e.target.value })
+                }
                 placeholder="Enter title"
               />
 
               <label>Category</label>
               <select
                 value={noteForm.category}
-                onChange={(e) => setNoteForm({ ...noteForm, category: e.target.value })}
+                onChange={(e) =>
+                  setNoteForm({ ...noteForm, category: e.target.value })
+                }
               >
                 <option value="Guide">Guide</option>
                 <option value="Note">Note</option>
@@ -838,14 +1079,20 @@ export default function AdminDashboard() {
               <label>Content</label>
               <textarea
                 value={noteForm.content}
-                onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
+                onChange={(e) =>
+                  setNoteForm({ ...noteForm, content: e.target.value })
+                }
                 placeholder="Write your guide, note or update..."
                 rows={7}
               />
 
               <div className="form-actions">
                 <button onClick={saveNote} disabled={saving}>
-                  {saving ? "Saving..." : noteEditing ? "Update Content" : "+ Add Content"}
+                  {saving
+                    ? "Saving..."
+                    : noteEditing
+                    ? "Update Content"
+                    : "+ Add Content"}
                 </button>
 
                 {noteEditing && (
@@ -853,7 +1100,11 @@ export default function AdminDashboard() {
                     className="cancel-btn"
                     onClick={() => {
                       setNoteEditing(null);
-                      setNoteForm({ title: "", content: "", category: "Guide" });
+                      setNoteForm({
+                        title: "",
+                        content: "",
+                        category: "Guide",
+                      });
                     }}
                   >
                     Cancel Edit
@@ -909,7 +1160,9 @@ function ProjectRow({
         <button onClick={onManage}>
           {selected ? "Close Manager" : "Manage Content"}
         </button>
-        <button className="delete-btn" onClick={onDelete}>Delete</button>
+        <button className="delete-btn" onClick={onDelete}>
+          Delete
+        </button>
       </div>
     </div>
   );
